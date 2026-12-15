@@ -161,6 +161,18 @@ class UpdateTest(unittest.TestCase):
         self.assertIn(stub.APP_ID.encode("utf-16-le"), data)
 
     @unittest.skipUnless(sys.platform == "win32", "ярлыкі — толькі Windows")
+    def test_shortcut_path_alias(self):
+        import ctypes
+        from unittest.mock import patch
+        target = os.path.join(self.root, update.STUB)
+        short = ctypes.create_unicode_buffer(32768)
+        self.assertTrue(ctypes.windll.kernel32.GetShortPathNameW(target, short, len(short)))
+        with patch.dict(os.environ, {"BELLOC_TEST_ROOT": os.path.dirname(short.value)}):
+            self.assertTrue(update._shortcut_matches(os.path.join("%BELLOC_TEST_ROOT%", update.STUB), target))
+            self.assertFalse(update._shortcut_matches(os.path.join("%BELLOC_TEST_ROOT%", "app-0.5",
+                                                                   update.APP_EXE), target))
+
+    @unittest.skipUnless(sys.platform == "win32", "ярлыкі — толькі Windows")
     def test_repair_shortcuts(self):
         from pathlib import Path
         from unittest.mock import patch

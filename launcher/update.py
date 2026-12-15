@@ -295,6 +295,20 @@ def _guid(text: str):
     return g
 
 
+def _shortcut_matches(path: str, target: str) -> bool:
+    """GetPath можа вярнуць %SystemDrive% і кароткія імёны 8.3 замест поўнага шляху."""
+    if not path:
+        return False
+    path = os.path.expandvars(path)
+    if same(path, target):
+        return True
+    # Не звяртаемся да сеткавых рэсурсаў з чужога ярлыка.
+    drive = os.path.splitdrive(path)[0]
+    if len(drive) != 2 or drive.lower() != os.path.splitdrive(target)[0].lower():
+        return False
+    return same(os.path.realpath(path), os.path.realpath(target))
+
+
 def write_shortcut(lnk: str, target: str, description: str, *, repair=False):
     """Ярлык .lnk праз IShellLinkW: Юнікод, таму шлях з кірылічным імем карыстальніка не
     губляецца (WScript.Shell запісвае такія шляхі пытальнікамі)."""
@@ -336,7 +350,7 @@ def write_shortcut(lnk: str, target: str, description: str, *, repair=False):
                 path = ctypes.create_unicode_buffer(32768)
                 call(link, 3, [c_wchar_p, ctypes.c_int, c_void_p, wintypes.DWORD],
                      path, len(path), None, 4)             # GetPath(SLGP_RAWPATH)
-                if not path.value or not same(path.value, target):
+                if not _shortcut_matches(path.value, target):
                     return
             else:
                 call(link, 20, [c_wchar_p], target)                              # SetPath
