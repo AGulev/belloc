@@ -1,14 +1,14 @@
 {
  "schema": 1,
  "launcher": {
-  "version": "0.6.1",
-  "date": "2026-12-12",
-  "changes": "выпраўлена аўтаабнаўленне: лаўнчар 0.6 не праходзіў самаправерку, пакуль спампоўваліся вокладкі; вокладкі ўсіх гульняў каталога і падтрымка Control Resonant — як у 0.6",
-  "page": "https://github.com/stopthatnoise/belloc/releases/tag/launcher-v0.6.1",
+  "version": "0.6.2",
+  "date": "2026-12-15",
+  "changes": "Падтрымка сямі беларускіх заставак раёнаў у Control Resonant з перакладам 0.9.1.",
+  "page": "https://github.com/stopthatnoise/belloc/releases/tag/launcher-v0.6.2",
   "package": {
-   "url": "https://github.com/stopthatnoise/belloc/releases/download/launcher-v0.6.1/belloc-launcher_0.6.1.zip",
-   "sha256": "78a2552ccba879e7394314f6f491d54e9936d247dbbd7f873f93f94d74ccfc7d",
-   "size": 108564569
+   "url": "https://github.com/stopthatnoise/belloc/releases/download/launcher-v0.6.2/belloc-launcher_0.6.2.zip",
+   "sha256": "f89c8daf05096b6c21ffa609913073ed272f82b2a4b49e4a284000883cd29e29",
+   "size": 108037974
   }
  },
  "games": {
@@ -427,35 +427,48 @@
     "steam": 3669870
    },
    "engine": "northlight",
-   "payload_schema": 1,
-   "version": "0.9",
-   "date": "2026-12-12",
-   "changes": "Адаптацыя да патча 1.5: фотарэжым, сюжэтны рэжым і іншыя новыя радкі.",
-   "contents": "Тэкставы пераклад Control Resonant (24575 замен).",
+   "payload_schema": 4,
+   "version": "0.9.1",
+   "date": "2026-12-15",
+   "changes": "Дададзеныя беларускія застаўкі з назвамі сямі раёнаў.",
+   "contents": "Дыялогі, інтэрфейс, тэкставыя матэрыялы (24575 замен) і сем заставак з назвамі раёнаў.",
    "steam_buildid": "27132321",
    "exe": "CONTROLResonant.exe",
    "language_name": "Русский",
    "replaces": "Русский",
    "credits": "Нейрапераклад: Claude Opus 5.5 (Anthropic) і GPT Sol 6.1 (OpenAI). Кіраўнік праекта: Дзед Агей (https://t.me/Dzed_Ahey).",
-   "page": "https://github.com/stopthatnoise/belloc/releases/tag/control-resonant-v0.9",
+   "page": "https://github.com/stopthatnoise/belloc/releases/tag/control-resonant-v0.9.1",
    "cover": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3669870/dea88cff595dbbf2bf6eb2a306dca9b80c6871ee/header_alt_assets_0.jpg?t=1796909401",
    "package": {
-    "url": "https://github.com/stopthatnoise/belloc/releases/download/control-resonant-v0.9/control-resonant-0.9.zip",
-    "sha256": "d5cd87c25a4befe6a9c950b8379cd6730c47138301827c1b6627cba0d5ed9b30",
-    "size": 1301026
+    "url": "https://github.com/stopthatnoise/belloc/releases/download/control-resonant-v0.9.1/control-resonant-0.9.1.zip",
+    "sha256": "491c54fc8743010b379a2fb26071135264664c5bb6f934a6488dc5c0e37e9159",
+    "size": 1311712
    },
    "probe": {
-    "schema": 1,
+    "schema": 4,
     "engine": "northlight",
     "game_id": "control-resonant",
     "game": "Control Resonant",
     "steam_appid": 3669870,
     "steam_buildid": "27132321",
-    "version": "0.9",
+    "version": "0.9.1",
     "northlight": {
      "dir": "data_pack2/pc",
      "target": "ru",
      "source": "en",
+     "districts": {
+      "blob": "base-generic-007.rmdblob",
+      "ui_sha256": "d1bb15243a593635220b7dc5f192a9c73903dc94d1ae781f8e49f9e129757a2a",
+      "zones": [
+       "zone_downtown",
+       "zone_frontline",
+       "zone_hiss",
+       "zone_mold",
+       "zone_pattern",
+       "zone_twisted",
+       "zone_undercity"
+      ]
+     },
      "keep_source_keys": [
       "CHOICE_02f1c973-20f3-4d86-9a5f-108da034e571",
       "CHOICE_03ccb9e9-1e4a-4fd2-a52e-4d94d3d67301",
@@ -529,7 +542,16 @@
       "GPU_FEATURE_SHADER_MODEL_65",
       "GPU_FEATURE_TYPEDUAVLOAD"
      ]
-    }
+    },
+    "assets": [
+     "districts/zone_downtown_be.svg",
+     "districts/zone_frontline_be.svg",
+     "districts/zone_hiss_be.svg",
+     "districts/zone_mold_be.svg",
+     "districts/zone_pattern_be.svg",
+     "districts/zone_twisted_be.svg",
+     "districts/zone_undercity_be.svg"
+    ]
    }
   },
   "expedition-33": {
