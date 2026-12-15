@@ -358,6 +358,7 @@ class Allowlist:
     def __init__(self):
         self.exact: set[str] = set()
         self.prefixes: set[str] = set()
+        self.glossary_stems: set[str] = set()
 
     def load_file(self, path: str):
         with open(path, encoding="utf-8") as f:
@@ -373,13 +374,13 @@ class Allowlist:
     def add_glossary_stem(self, word: str):
         stem = word.lower().replace("’", "'").rstrip(CYR_VOWELS + "ьй")
         if len(stem) >= 3:
-            self.prefixes.add(stem)
+            self.glossary_stems.add(stem)
 
-    def allows(self, word: str) -> bool:
+    def allows(self, word: str, *, include_glossary: bool = True) -> bool:
         w = word.lower().replace("’", "'")
-        if w in self.exact:
+        if w in self.exact or any(w.startswith(p) for p in self.prefixes):
             return True
-        return any(w.startswith(p) for p in self.prefixes)
+        return include_glossary and any(w.startswith(p) for p in self.glossary_stems)
 
 
 # ---------------------------------------------------------------- моўныя праверкі
@@ -489,7 +490,7 @@ def check_ushort(seg):
 def check_ortho(seg, allow):
     text = clean_markup(seg.dst_body)
     for w in CYR_WORD_RE.findall(text):
-        if allow.allows(w):
+        if allow.allows(w, include_glossary=False):
             continue
         for msg in word_problems(w):
             yield f"{msg} — {excerpt(seg.dst)}"
@@ -801,9 +802,9 @@ def check_dupes(segs):
 def load_glossary(path: str) -> tuple[list[tuple[str, str, list[str], dict[str, str]]], list[str]]:
     """Вяртае (тэрміны для праверкі glossary, усе беларускія значэнні).
 
-    Правяраюцца толькі адназначныя ўласныя назвы, а вось у белы спіс
-    арфаграфіі ідуць значэнні ўсіх артыкулаў: калі слова ёсць у гласарыі,
-    яно не памылка, незалежна ад рэгістру англійскага ключа.
+    Правяраюцца толькі адназначныя ўласныя назвы. У белы спіс ідуць
+    асновы з усіх артыкулаў. Праверка ortho ўлічвае толькі ручныя
+    выключэнні, бо памылка можа быць і ў канчатку знаёмай назвы.
     """
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
