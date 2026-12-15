@@ -27,7 +27,8 @@
                  дзе няма ніводнага ангельскага службовага слова, прапускаюцца:
                  «Ah. Bon.» так і мусіць застацца)
   glossary     — тэрмін з гласарыя не знойдзены ў перакладзе (патрабуе --glossary;
-                 правярае бачны тэкст і даўжэйшую назву пры ўкладзеных супадзеннях;
+                 правярае бачны тэкст; тэрмін унутры даўжэйшай назвы — толькі
+                 калі сама назва перададзена не цалкам;
                  з --ink-prefix глядзіць толькі на цела радка, бо ва ўмовах
                  флагаў уласныя назвы наўмысна застаюцца англійскімі;
                  поле "alt" у гласарыі дадае іншыя законныя перадачы тэрміна)
@@ -862,20 +863,23 @@ def compile_glossary(terms):
     compiled = []
     for en, bel, alt, *override_fields in terms:
         en_re = re.compile(r"\b" + re.escape(en) + r"\b")
-        stems = [glossary_stem(w)
-                 for variant in [bel, *alt]
-                 for w in CYR_WORD_RE.findall(fold(variant))]
+        variants = [stems for variant in [bel, *alt]
+                    if (stems := [glossary_stem(w) for w in CYR_WORD_RE.findall(fold(variant))])]
         overrides = override_fields[0] if override_fields else {}
         compiled_overrides = {
             source: (variant, re.compile(r"(?<!\w)" + re.escape(fold(variant).lower()) + r"(?!\w)"))
             for source, variant in overrides.items()
             if isinstance(variant, str) and variant.strip()
         }
-        compiled.append((en, bel, en_re, stems, compiled_overrides))
+        compiled.append((en, bel, en_re, variants, compiled_overrides))
     return compiled
 
 
 def matching_glossary_terms(source, compiled):
+    """Тэрміны арыгінала: ([самастойныя], {укладзены: назвы, што яго накрываюць}) — індэксы.
+
+    Тэрмін, які сустрэўся і ўнутры назвы, і асобна, лічыцца самастойным.
+    """
     spans = [
         (match.start(), match.end(), index)
         for index, (_, _, pattern, _, _) in enumerate(compiled)
@@ -883,13 +887,15 @@ def matching_glossary_terms(source, compiled):
     ]
     # Пры аднолькавым пачатку даўжэйшая назва ідзе першай.
     spans.sort(key=lambda span: (span[0], -span[1]))
-    matched = set()
-    covered_until = 0
+    matched, nested = set(), defaultdict(set)
+    covered_until, cover = 0, None
     for _, end, index in spans:
         if end > covered_until:
             matched.add(index)
-            covered_until = end
-    return (compiled[index] for index in sorted(matched))
+            covered_until, cover = end, index
+        else:
+            nested[index].add(cover)
+    return sorted(matched), {i: covers for i, covers in sorted(nested.items()) if i not in matched}
 
 
 def check_glossary(seg, compiled):
@@ -901,24 +907,48 @@ def check_glossary(seg, compiled):
     # наўмысна НЕ перакладаюцца — правяраем толькі цела радка
     src_text = clean_markup(seg.src_body)
     dst_text = clean_markup(seg.dst_body)
-    dst_low = fold(dst_text).lower()
+    # Асновы шукаем і ў тэксце з разметкай: у падстаноўках бываюць бачныя словы
+    # ({0:plural:крэдыт|крэдыты|крэдытаў}), якія clean_markup выкідае.
+    dst_low = fold(f"{dst_text}\n{seg.dst_body}").lower()
     source_id = None
-    for en, bel, en_re, stems, overrides in matching_glossary_terms(src_text, compiled):
-        override = None
+
+    def check(index):
+        """(чаканы выраз або None, ці перададзены тэрмін цалкам)."""
+        nonlocal source_id
+        en, bel, en_re, variants, overrides = compiled[index]
         if overrides:
             if source_id is None:
                 source_id = "hash:" + src_hash(seg.src)
             override = overrides.get(seg.src_body) or overrides.get(source_id)
-        if override is not None:
-            bel, variant_re = override
-            if variant_re.search(dst_low):
-                continue
-        elif not stems or any(st in dst_low for st in stems):
-            continue
+            if override is not None:
+                bel, variant_re = override
+                if variant_re.search(dst_low):
+                    return None, True
+                return (None, True) if en_re.search(dst_text) else (bel, False)
         # Назву, пакінутую лацінкай, шукаем цэлым словам па-за разметкай.
-        if en_re.search(dst_text):
-            continue
-        yield f"«{en}» → чакаецца «{bel}» — {excerpt(seg.dst)}"
+        if not variants or en_re.search(dst_text):
+            return None, True
+        if any(all(st in dst_low for st in stems) for stems in variants):
+            return None, True
+        # Частка асноў не знаходзіцца і ў правільным перакладзе (шахта → шахце),
+        # таму для самой назвы хапае аднаго слова.
+        return (None if any(st in dst_low for stems in variants for st in stems) else bel), False
+
+    matched, nested = matching_glossary_terms(src_text, compiled)
+    partial = set()
+    for index in matched:
+        bel, whole = check(index)
+        if bel is not None:
+            yield f"«{compiled[index][0]}» → чакаецца «{bel}» — {excerpt(seg.dst)}"
+        elif not whole:
+            partial.add(index)
+    # Назва супала толькі часткова («Children's Mine» → «вугальная шахта») —
+    # укладзены ў яе тэрмін правяраем асобна.
+    for index, covers in nested.items():
+        if covers & partial:
+            bel, _ = check(index)
+            if bel is not None:
+                yield f"«{compiled[index][0]}» → чакаецца «{bel}» — {excerpt(seg.dst)}"
 
 
 # ---------------------------------------------------------------- запуск

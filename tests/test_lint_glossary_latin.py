@@ -71,6 +71,19 @@ class GlossaryLatinTest(unittest.TestCase):
         self.assertEqual(len(findings), 1)
         self.assertIn("чакаецца «Светлая гавань»", findings[0])
 
+    def test_embedded_term_is_checked_when_the_longer_name_matches_partly(self):
+        terms = [("Star", "Зорка", []), ("Star's Harbor", "Зорная гавань", [])]
+        source = "Visit Star's Harbor."
+        self.assertEqual(msgs(terms, source, "Наведайце Зорную гавань."), [])
+        findings = msgs(terms, source, "Наведайце Вугальную гавань.")
+        self.assertEqual(len(findings), 1)
+        self.assertIn("чакаецца «Зорка»", findings[0])
+
+    def test_visible_words_inside_placeholders_count_as_translation(self):
+        terms = [("Coins", "манеты", [])]
+        self.assertEqual(msgs(terms, "{0} Coins", "{0} {0:plural:манета|манеты|манет}"), [])
+        self.assertEqual(len(msgs(terms, "{0} Coins", "{0} {0:plural:рубель|рублі|рублёў}")), 1)
+
     def test_shorter_term_is_checked_at_other_positions(self):
         terms = [("Star's Harbor", "Светлая гавань", []), ("Star", "Зорка", [])]
         for source in ("Star and Star's Harbor", "Star's Harbor and Star"):

@@ -1645,7 +1645,10 @@
   "Workers Council": {
    "bel": "Рада рабочых",
    "ru": "Совет рабочих",
-   "pl": "Rada robotnicza"
+   "pl": "Rada robotnicza",
+   "alt": [
+    "Плошча Рады"
+   ]
   },
   "Official Doctrine": {
    "bel": "Афіцыйная дактрына",
