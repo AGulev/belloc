@@ -1,14 +1,14 @@
 {
  "schema": 1,
  "launcher": {
-  "version": "0.6.2",
+  "version": "0.6.3.1",
   "date": "2026-12-15",
-  "changes": "Падтрымка сямі беларускіх заставак раёнаў у Control Resonant з перакладам 0.9.1.",
-  "page": "https://github.com/stopthatnoise/belloc/releases/tag/launcher-v0.6.2",
+  "changes": "Новы выгляд лаўнчара. На картках відаць, дзе пераклад ужо ўсталяваны. Выпраўлены рамкі вокладак і падвойны значок на панэлі задач Windows.",
+  "page": "https://github.com/stopthatnoise/belloc/releases/tag/launcher-v0.6.3.1",
   "package": {
-   "url": "https://github.com/stopthatnoise/belloc/releases/download/launcher-v0.6.2/belloc-launcher_0.6.2.zip",
-   "sha256": "f89c8daf05096b6c21ffa609913073ed272f82b2a4b49e4a284000883cd29e29",
-   "size": 108037974
+   "url": "https://github.com/stopthatnoise/belloc/releases/download/launcher-v0.6.3.1/belloc-launcher_0.6.3.1.zip",
+   "sha256": "5b6a2880bf81e8d54cbd2c328d995846c15406a39e8974f74b85edd9bbf7fc61",
+   "size": 108054092
   }
  },
  "games": {
