@@ -27,6 +27,7 @@
                  дзе няма ніводнага ангельскага службовага слова, прапускаюцца:
                  «Ah. Bon.» так і мусіць застацца)
   glossary     — тэрмін з гласарыя не знойдзены ў перакладзе (патрабуе --glossary;
+                 правярае бачны тэкст і даўжэйшую назву пры ўкладзеных супадзеннях;
                  з --ink-prefix глядзіць толькі на цела радка, бо ва ўмовах
                  флагаў уласныя назвы наўмысна застаюцца англійскімі;
                  поле "alt" у гласарыі дадае іншыя законныя перадачы тэрміна)
@@ -70,10 +71,12 @@ import re
 import subprocess
 import sys
 import unicodedata
+from bisect import bisect_right
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
 from ..ortho import word_problems
+from ..tables import src_hash
 
 CYR_VOWELS = "аеёіоуыэюя"
 CYR_VOWELS_ALL = CYR_VOWELS + CYR_VOWELS.upper()
@@ -90,6 +93,7 @@ CYR_WORD_RE = re.compile(r"[А-Яа-яЁёІіЎў][А-Яа-яЁёІіЎў'’-]
 LAT_WORD_RE = re.compile(r"[A-Za-zÀ-ɏ][A-Za-zÀ-ɏ'-]*")
 RU_LETTERS_RE = re.compile(r"[иИщЩъЪ]")
 RU_SUFFIX_RE = re.compile(r"[А-Яа-яЁёІіЎў]+(?:ть|тся|ться)\b")
+SENTENCE_END_RE = re.compile(r"""[.!?…]+[»”"')\]]*(?=\s|$)\s*|\n+""")
 
 MONO_CHECKS = ["spell", "names", "ruwords", "ruletters", "rusuffix", "ushort",
                "ortho", "latin", "dash"]
@@ -188,6 +192,7 @@ class Finding:
     file: str
     key: str
     msg: str
+    source_excerpt: str | None = None
 
 
 def clean_markup(text: str) -> str:
@@ -206,9 +211,46 @@ def clean_markup(text: str) -> str:
                    if unicodedata.category(ch) != "Mn" or ch == "\u0301")
 
 
-def excerpt(s: str, limit: int = 70) -> str:
+def excerpt(s: str, limit: int = 70, *, span: tuple[int, int] | None = None) -> str:
     s = s.replace("\n", "⏎")
-    return s if len(s) <= limit else s[: limit - 1] + "…"
+    if len(s) <= limit:
+        return s
+    if span and span[1] >= limit:
+        focus_start, focus_end = span
+        width = max(limit - 2, focus_end - focus_start)
+        start = max(0, min((focus_start + focus_end - width) // 2, len(s) - width))
+        end = start + width
+        return ("…" if start else "") + s[start:end] + ("…" if end < len(s) else "")
+    return s[: limit - 1] + "…"
+
+
+def corresponding_position(source: str, translation: str, position: int) -> int:
+    """Прыблізная пазіцыя ў арыгінале паводле сказа або долі ўсяго радка."""
+    def boundaries(text):
+        return [0, *(m.end() for m in SENTENCE_END_RE.finditer(text) if m.end() < len(text)), len(text)]
+
+    src_bounds = boundaries(source)
+    dst_bounds = boundaries(translation)
+    if len(src_bounds) != len(dst_bounds):
+        return position * len(source) // len(translation)
+    index = bisect_right(dst_bounds, position) - 1
+    src_start, src_end = src_bounds[index:index + 2]
+    dst_start, dst_end = dst_bounds[index:index + 2]
+    return src_start + (position - dst_start) * (src_end - src_start) // (dst_end - dst_start)
+
+
+def word_excerpts(seg: Segment, word: str) -> tuple[str, str | None]:
+    translation = clean_markup(seg.dst_body)
+    pattern = r"(?<!\w)" + re.escape(word.replace("’", "'")) + r"(?!\w)"
+    match = re.search(pattern, translation.replace("’", "'"))
+    if not match:
+        return excerpt(translation), None
+    source_excerpt = None
+    if seg.src_body:
+        source = clean_markup(seg.src_body)
+        position = corresponding_position(source, translation, (match.start() + match.end()) // 2)
+        source_excerpt = excerpt(source, 96, span=(position, position + 1))
+    return excerpt(translation, span=match.span()), source_excerpt
 
 
 # ---------------------------------------------------------------- уваход
@@ -387,9 +429,10 @@ def check_spell_and_ruwords(segs, be_dict, ru_dict, allow, enabled, wordlist=())
         for lw in sorted(merged, key=lambda x: (-freq(x), x)):
             variants = sorted(merged[lw], key=lambda v: -len(word_locs[v]))
             ex = word_locs[variants[0]][0]
+            context, source_excerpt = word_excerpts(ex, variants[0])
             findings.append(Finding(
                 check, ex.file, ex.key,
-                f"«{'/'.join(variants)}» ×{freq(lw)} — {excerpt(ex.dst)}"))
+                f"«{'/'.join(variants)}» ×{freq(lw)} — {context}", source_excerpt))
 
     def looks_like_name(lw):
         """Слова з вялікай літары, якое ніводнага разу не бачылі з малой.
@@ -465,8 +508,9 @@ def check_latin(segs, allow):
         if allow.allows(w):
             continue
         locs = word_locs[w]
+        context, source_excerpt = word_excerpts(locs[0], w)
         findings.append(Finding("latin", locs[0].file, locs[0].key,
-                                f"«{w}» ×{len(locs)} — {excerpt(locs[0].dst)}"))
+                                f"«{w}» ×{len(locs)} — {context}", source_excerpt))
     return findings
 
 
@@ -753,7 +797,7 @@ def check_dupes(segs):
     return findings
 
 
-def load_glossary(path: str) -> tuple[list[tuple[str, str]], list[str]]:
+def load_glossary(path: str) -> tuple[list[tuple[str, str, list[str], dict[str, str]]], list[str]]:
     """Вяртае (тэрміны для праверкі glossary, усе беларускія значэнні).
 
     Правяраюцца толькі адназначныя ўласныя назвы, а вось у белы спіс
@@ -779,7 +823,8 @@ def load_glossary(path: str) -> tuple[list[tuple[str, str]], list[str]]:
             # і запісы з некалькімі варыянтамі перакладу не правяраюцца
             if not en[:1].isupper() or bel.startswith("гл.") or "1)" in bel:
                 continue
-            terms.append((en, bel, alt))
+            overrides = info.get("lint_overrides", {}) if isinstance(info, dict) else {}
+            terms.append((en, bel, alt, overrides if isinstance(overrides, dict) else {}))
     return terms, all_bel
 
 
@@ -815,13 +860,36 @@ def glossary_stem(word: str) -> str:
 
 def compile_glossary(terms):
     compiled = []
-    for en, bel, alt in terms:
+    for en, bel, alt, *override_fields in terms:
         en_re = re.compile(r"\b" + re.escape(en) + r"\b")
         stems = [glossary_stem(w)
                  for variant in [bel, *alt]
                  for w in CYR_WORD_RE.findall(fold(variant))]
-        compiled.append((en, bel, en_re, stems))
+        overrides = override_fields[0] if override_fields else {}
+        compiled_overrides = {
+            source: (variant, re.compile(r"(?<!\w)" + re.escape(fold(variant).lower()) + r"(?!\w)"))
+            for source, variant in overrides.items()
+            if isinstance(variant, str) and variant.strip()
+        }
+        compiled.append((en, bel, en_re, stems, compiled_overrides))
     return compiled
+
+
+def matching_glossary_terms(source, compiled):
+    spans = [
+        (match.start(), match.end(), index)
+        for index, (_, _, pattern, _, _) in enumerate(compiled)
+        for match in pattern.finditer(source)
+    ]
+    # Пры аднолькавым пачатку даўжэйшая назва ідзе першай.
+    spans.sort(key=lambda span: (span[0], -span[1]))
+    matched = set()
+    covered_until = 0
+    for _, end, index in spans:
+        if end > covered_until:
+            matched.add(index)
+            covered_until = end
+    return (compiled[index] for index in sorted(matched))
 
 
 def check_glossary(seg, compiled):
@@ -831,19 +899,26 @@ def check_glossary(seg, compiled):
         return
     # службовыя ink-умовы (.Snell==0-) змяшчаюць уласныя назвы, якія
     # наўмысна НЕ перакладаюцца — правяраем толькі цела радка
-    dst_low = fold(seg.dst_body).lower()
-    dst_text = None
-    for en, bel, en_re, stems in compiled:
-        if en_re.search(seg.src_body) and stems and \
-                not any(st in dst_low for st in stems):
-            # назва, якую перакладчык свядома пакінуў лацінкай (ESCHATON, Quisach),
-            # — гэта рашэнне, а не разыходжанне з гласарыем. Шукаем яе цэлым словам
-            # і па-за разметкай: «Ash» у «Flash» ці «player» у {player} — не назва.
-            if dst_text is None:
-                dst_text = clean_markup(seg.dst_body)
-            if en_re.search(dst_text):
+    src_text = clean_markup(seg.src_body)
+    dst_text = clean_markup(seg.dst_body)
+    dst_low = fold(dst_text).lower()
+    source_id = None
+    for en, bel, en_re, stems, overrides in matching_glossary_terms(src_text, compiled):
+        override = None
+        if overrides:
+            if source_id is None:
+                source_id = "hash:" + src_hash(seg.src)
+            override = overrides.get(seg.src_body) or overrides.get(source_id)
+        if override is not None:
+            bel, variant_re = override
+            if variant_re.search(dst_low):
                 continue
-            yield f"«{en}» → чакаецца «{bel}» — {excerpt(seg.dst)}"
+        elif not stems or any(st in dst_low for st in stems):
+            continue
+        # Назву, пакінутую лацінкай, шукаем цэлым словам па-за разметкай.
+        if en_re.search(dst_text):
+            continue
+        yield f"«{en}» → чакаецца «{bel}» — {excerpt(seg.dst)}"
 
 
 # ---------------------------------------------------------------- запуск
@@ -1025,7 +1100,8 @@ def main():
         items = by_check[check]
         print(f"── {check}: {len(items)}")
         for f in items[: args.max_print]:
-            print(f"   [{f.key[:50]!r}] {f.msg}")
+            source = f.source_excerpt or f.key[:50]
+            print(f"   [{source!r}] {f.msg}")
         if len(items) > args.max_print:
             print(f"   … і яшчэ {len(items) - args.max_print} (гл. --report)")
         print()
@@ -1038,7 +1114,8 @@ def main():
                 items = by_check[check]
                 out.write(f"## {check} ({len(items)})\n\n")
                 for f in items:
-                    out.write(f"- `{f.file}` `{f.key[:80]!r}`\n  {f.msg}\n")
+                    source = f.source_excerpt or f.key[:80]
+                    out.write(f"- `{f.file}` `{source!r}`\n  {f.msg}\n")
                 out.write("\n")
         print(f"Поўны даклад: {args.report}")
 
