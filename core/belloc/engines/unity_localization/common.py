@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 
 
 NAME = "unity-localization"
@@ -17,7 +18,10 @@ def key_of(entry: dict) -> str:
 
 
 def _string_bundles(bundles: str, lang: str) -> list[str]:
-    return glob.glob(os.path.join(bundles, f"localization-string-tables-*({lang})_assets_all.bundle"))
+    # Addressables можа дадаць да імя хэш змесціва (нават не для ўсіх моў).
+    pattern = f"localization-string-tables-*({glob.escape(lang)})_assets_all*.bundle"
+    return [os.path.join(bundles, name) for name in glob.glob(pattern, root_dir=bundles)
+            if re.search(r"_assets_all(?:_[0-9a-f]{32})?\.bundle$", name, re.I)]
 
 
 def _string_bundle(bundles: str, lang: str) -> str:

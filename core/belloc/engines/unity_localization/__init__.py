@@ -6,6 +6,7 @@
 
   localization-assets-shared_…            Shared Data калекцый: m_Id (int64) → m_Key
   localization-string-tables-<мова>_…     StringTable на калекцыю: m_Id → m_Localized
+                                          (імя без хэша або з 32 лічбамі hex)
   localization-asset-tables-<мова>_…      AssetTable (шрыфты, тэкстуры) па мовах
   localization-locales_…                  спіс моў
 
@@ -57,7 +58,8 @@ StringTable падстаноўкі няма, і payload такую гульню 
 
 Лаўнчар і ўсталёўшчык: новыя палі (crc_catalog_bin, hash_file, monolithic_table) —
 payload schema 3; стары лаўнчар іх не ведае і паставіў бы пераклад, які гульня
-адкідвае на старце.
+адкідвае на старце. Для StringTable з catalog.bin патрэбная схема 5:
+раней бінарны каталог абнаўляўся толькі для маналітных табліц.
 """
 from .common import NAME, SECTION  # noqa: F401
 from .extract import extract  # noqa: F401
