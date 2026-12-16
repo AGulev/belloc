@@ -5,7 +5,7 @@
  "source_lang": "en",
  "hint_lang": "ru",
  "extra_hints": ["uk"],
- "credits": "Нейрапераклад: GPT-6 (OpenAI). Чалавек пераклад цалкам не вычытваў.",
+ "credits": "GPT 6.3 Astra Max\nНейрапераклад. Чалавек яшчэ не вычытаў увесь тэкст.",
  "unity": {
   "data_dir": "How to Fish/How to Fish_Data",
   "bundles": "How to Fish/How to Fish_Data/StreamingAssets/aa/StandaloneWindows64",
