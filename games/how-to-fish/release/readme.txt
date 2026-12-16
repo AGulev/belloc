@@ -1,6 +1,6 @@
 {title}
 Тэставая версія {version} ({date})
-{credits}
+Хто пераклаў — {credits}
 
 Неафіцыйны пераклад для Windows. Зборка Steam — {buildid}.
 {contents}
