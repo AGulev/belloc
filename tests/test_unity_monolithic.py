@@ -351,13 +351,15 @@ class TargetsTest(unittest.TestCase):
 
         mod = "belloc.engines.unity_localization.apply."
         with patch(mod + "_shared", return_value={}), patch(mod + "_patch_strings", write):
-            # Памер не супадае з каталогам — не пакідаць паўпатчаны бандл.
+            # Калі памер не супадае з запісам у каталогу, бандл павінен застацца некранутым.
             binary.write_bytes(catalog(entry(bundle.name.encode(), 11, 42)))
             with self.assertRaises(ValueError):
                 unity_localization.apply(self.game, p, log=lambda _: None)
             self.assertEqual(bundle.read_bytes(), b"abc")
             self.assertFalse(list(root.rglob("*.orig")))
             binary.write_bytes(orig)
+            # Правяраем --out і дзве ўсталёўкі запар. Другі раз памер для пошуку
+            # ў каталогу трэба ўзяць з .orig, бо запісаны бандл ужо даўжэйшы.
             for out in (str(root / "out"), None, None):
                 result = unity_localization.apply(self.game, p, out, log=lambda _: None)
                 self.assertEqual(result["crc"], 1)

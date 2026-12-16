@@ -18,7 +18,9 @@ def key_of(entry: dict) -> str:
 
 
 def _string_bundles(bundles: str, lang: str) -> list[str]:
-    # Addressables можа дадаць да імя хэш змесціва (нават не для ўсіх моў).
+    # У адной зборцы Addressables частка моў можа мець хэш у імені бандла,
+    # а частка — не. Дазваляем толькі гэтыя два варыянты, каб не падхапіць
+    # выпадковую копію. Калі падыходзяць абодва, _string_bundle спыніць працу.
     pattern = f"localization-string-tables-*({glob.escape(lang)})_assets_all*.bundle"
     return [os.path.join(bundles, name) for name in glob.glob(pattern, root_dir=bundles)
             if re.search(r"_assets_all(?:_[0-9a-f]{32})?\.bundle$", name, re.I)]

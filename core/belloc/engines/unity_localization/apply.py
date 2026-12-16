@@ -35,7 +35,9 @@ def payload(loc: Loc) -> dict:
     if sec.get("crc_catalog_bin"):
         if not sec.get("hash_file"):
             raise SystemExit("unity: з crc_catalog_bin патрэбен hash_file (catalog.hash)")
-        # У схемах 3 і 4 бінарны каталог абнаўляўся толькі для маналітных табліц.
+        # Лаўнчары са схемамі 3 і 4 абнаўляюць catalog.bin толькі для маналітных
+        # табліц. Для StringTable пазначаем схему 5, каб стары лаўнчар прапанаваў
+        # абнаўленне. Інакш гульня адкіне зменены бандл праз несупадзенне CRC.
         p.update(crc_catalog_bin=sec["crc_catalog_bin"], hash_file=sec["hash_file"],
                  schema=3 if sec.get("monolithic_table") else 5)
     return p
@@ -132,15 +134,20 @@ def _write_bundle(game_dir: str, payload: dict, table: str, out: str | None, wri
     catalog = Target(inside(game_dir, payload["crc_catalog_bin"]))
     hash_file = Target(inside(game_dir, payload["hash_file"]))
     bundles = inside(game_dir, payload["bundles_dir"])
-    # catalog_bin шукае запіс па памеры арыгінала (.orig і пры паўторнай усталёўцы)
+    # Імя бандла можа сустракацца ў каталогу двойчы. Патрэбны запіс
+    # пазнаём па памеры арыгінала, таму і пры паўторнай усталёўцы чытаем
+    # памер праз Target.source(), пакуль бандл яшчэ не перапісаны.
     targets = [table] + [os.path.join(bundles, one(n)) for n in payload["font_bundles"]]
     sizes = {os.path.basename(p): os.path.getsize(Target(p).source())
              for p in targets if os.path.exists(p)}
 
+    # Спачатку правяраем абодва файлы. Калі фармат каталога змяніўся,
+    # спыняемся да першага запісу, каб бандл і каталог засталіся ўзгодненымі.
     if not os.path.isfile(hash_file.source()):
         raise SystemExit(f"няма файла хэша каталога: {hash_file.path}")
     with open(catalog.source(), "rb") as f:
         data, count, absent = catalog_bin.zero_crc(f.read(), sizes)
+    # Без новага хэша Addressables можа ўзяць з кэша каталог са старымі CRC.
     digest = catalog_bin.hash_hex(data)
 
     write_to(Target(table), out, write)

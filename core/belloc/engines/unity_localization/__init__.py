@@ -36,7 +36,7 @@
   crc_catalog     "…/StreamingAssets/aa/catalog.json" — калі ў каталогу Addressables у
                                                 бандлаў ненулявы m_Crc, гульня змененыя
                                                 бандлы не грузіць: apply абнуляе m_Crc
-                                                (crc.py). catalog.bin — не.
+                                                (crc.py). Для catalog.bin ёсць асобнае поле ніжэй.
   crc_catalog_bin "…/StreamingAssets/aa/catalog.bin"  — тое ж для бінарнага каталога
                                                 (catalog_bin.py); разам з ім — "hash_file"
   hash_file       "…/StreamingAssets/aa/catalog.hash" — md5 каталога: без новага
@@ -56,10 +56,10 @@ StringTable падстаноўкі няма, і payload такую гульню 
                 у game.json (мова табліцы; без яго extract спыняецца, бо sync
                 выкінуў бы такія радкі), sync пазначае іх «крыніца: <мова>»
 
-Лаўнчар і ўсталёўшчык: новыя палі (crc_catalog_bin, hash_file, monolithic_table) —
-payload schema 3; стары лаўнчар іх не ведае і паставіў бы пераклад, які гульня
-адкідвае на старце. Для StringTable з catalog.bin патрэбная схема 5:
-раней бінарны каталог абнаўляўся толькі для маналітных табліц.
+Версія схемы пакета для лаўнчара і ўсталёўшчыка залежыць ад тыпу табліцы.
+Для маналітнай табліцы дастаткова схемы 3. Для StringTable без каталога
+падыходзіць схема 1, з catalog.json — 2, а з catalog.bin і catalog.hash — 5.
+Раней бінарны каталог абнаўляўся толькі для маналітных табліц.
 """
 from .common import NAME, SECTION  # noqa: F401
 from .extract import extract  # noqa: F401
