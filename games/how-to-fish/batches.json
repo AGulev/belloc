@@ -1,7 +1,7 @@
 {
  "items": {"wave": 1, "title": "Прадметы і істоты",
            "rows": [{"table": "Item Labels"}, {"table": "Killscore Labels"}]},
- "ui": {"wave": 1, "title": "Меню, кіраванне, сувязь і тытры",
+ "ui": {"wave": 1, "title": "Меню, кіраванне, сувязь і цітры",
         "rows": [{"table": "Menu Labels"}, {"table": "Pause Labels"}, {"table": "Extra Labels"},
                  {"table": "Info Labels"}, {"table": "Input Table"}, {"table": "Other Labels"},
                  {"table": "Steam Table"}, {"table": "Credits Labels"}]},
